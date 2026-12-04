@@ -12,6 +12,8 @@ export function setToken(token) {
   }
 }
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
 export async function apiFetch(path, options = {}) {
   const token = getToken();
   const headers = {
@@ -22,7 +24,7 @@ export async function apiFetch(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`/api/admin${path}`, { ...options, headers });
+  const res = await fetch(`${API_BASE}/api/admin${path}`, { ...options, headers });
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
