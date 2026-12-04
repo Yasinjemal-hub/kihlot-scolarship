@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kihlot Scholarship Admin Dashboard</title>
+  <link rel="stylesheet" href="/admin/styles.css" />
+</head>
+<body>
+  <div id="login-view" class="login-container hidden">
+    <div class="login-card">
+      <h1>Kihlot Scholarship</h1>
+      <p class="subtitle">Admin Dashboard</p>
+      <form id="login-form">
+        <label>
+          Email
+          <input type="email" id="login-email" required placeholder="admin@kihlot.org" />
+        </label>
+        <label>
+          Password
+          <input type="password" id="login-password" required placeholder="••••••••" />
+        </label>
+        <div id="login-error" class="error-msg hidden"></div>
+        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="dashboard-view" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand">Kihlot Admin</span>
+        <span id="comp-status-badge" class="badge">DRAFT</span>
+      </div>
+      <div class="topbar-right">
+        <span id="admin-name" class="admin-name"></span>
+        <button id="logout-btn" class="btn btn-secondary btn-sm">Logout</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="overview">Overview &amp; Leaderboard</button>
+      <button class="tab" data-tab="participants">Participants</button>
+      <button class="tab" data-tab="engagements">Engagements</button>
+      <button class="tab" data-tab="settings">Competition Settings</button>
+      <button class="tab" data-tab="audit">Audit Logs</button>
+    </nav>
+
+    <main class="container">
+      <!-- Overview & Leaderboard -->
+      <section id="tab-overview" class="tab-panel">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total Participants</div>
+            <div id="stat-total-participants" class="stat-value">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Verified Participants</div>
+            <div id="stat-verified-participants" class="stat-value">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Verified Referrals</div>
+            <div id="stat-verified-referrals" class="stat-value">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Pending Engagements</div>
+            <div id="stat-pending-engagements" class="stat-value">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Subscriber Target Progress</h2>
+            <span id="progress-label">0 / 0 (0%)</span>
+          </div>
+          <div class="progress-bar">
+            <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Leaderboard</h2>
+            <button id="refresh-overview-btn" class="btn btn-secondary btn-sm">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Participant</th>
+                  <th>Verified Referrals</th>
+                  <th>Referral (70)</th>
+                  <th>Engagement (30)</th>
+                  <th>Final Score</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboard-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Participants -->
+      <section id="tab-participants" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2>Participants</h2>
+            <div class="controls">
+              <input type="text" id="participant-search" placeholder="Search name, username, code..." />
+              <button id="participant-search-btn" class="btn btn-primary btn-sm">Search</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name / Username</th>
+                  <th>Telegram ID</th>
+                  <th>Code</th>
+                  <th>Verified Ref</th>
+                  <th>Eng. Pts</th>
+                  <th>Verified</th>
+                  <th>Eligible</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="participants-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Engagements -->
+      <section id="tab-engagements" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2>Engagement Submissions</h2>
+            <div class="controls">
+              <select id="engagement-status-filter">
+                <option value="">All</option>
+                <option value="PENDING" selected>Pending</option>
+                <option value="APPROVED">Approved</option>
+                <option value="REJECTED">Rejected</option>
+              </select>
+              <button id="refresh-engagements-btn" class="btn btn-secondary btn-sm">Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Participant</th>
+                  <th>Type</th>
+                  <th>Content</th>
+                  <th>Status</th>
+                  <th>Score</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="engagements-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Competition Settings -->
+      <section id="tab-settings" class="tab-panel hidden">
+        <div class="card">
+          <h2>Competition Settings</h2>
+          <form id="settings-form" class="settings-form">
+            <label>
+              Status
+              <select id="setting-status">
+                <option value="DRAFT">DRAFT</option>
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="FROZEN">FROZEN</option>
+                <option value="COMPLETED">COMPLETED</option>
+              </select>
+            </label>
+            <label>
+              Subscriber Target
+              <input type="number" id="setting-target" min="1" />
+            </label>
+            <label>
+              Winner Count
+              <input type="number" id="setting-winners" min="1" />
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="setting-reg-open" />
+              Registration Open
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Save Settings</button>
+              <button type="button" id="freeze-btn" class="btn btn-danger">Freeze Records Now</button>
+            </div>
+            <div id="settings-msg" class="info-msg hidden"></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Audit Logs -->
+      <section id="tab-audit" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2>Audit Logs</h2>
+            <button id="refresh-audit-btn" class="btn btn-secondary btn-sm">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Actor</th>
+                  <th>Action</th>
+                  <th>Entity</th>
+                  <th>Metadata</th>
+                </tr>
+              </thead>
+              <tbody id="audit-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/admin/app.js"></script>
+</body>
+</html>

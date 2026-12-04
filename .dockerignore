@@ -1,0 +1,6 @@
+node_modules
+admin-dashboard/node_modules
+admin-dashboard/dist
+.env
+*.log
+.git

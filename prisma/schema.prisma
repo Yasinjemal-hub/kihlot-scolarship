@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CompetitionStatus {
+  DRAFT
+  ACTIVE
+  FROZEN
+  COMPLETED
+}
+
+enum ReferralStatus {
+  PENDING
+  VERIFIED
+  LEFT
+}
+
+enum EngagementType {
+  MOTIVATION
+  CHALLENGE
+  COMMUNITY
+}
+
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum MembershipEventType {
+  JOINED
+  LEFT
+  REJOINED
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+}
+
+model Competition {
+  id                String            @id @default(cuid())
+  name              String
+  startDate         DateTime
+  endDate           DateTime
+  status            CompetitionStatus @default(DRAFT)
+  subscriberTarget  Int               @default(2000)
+  winnerCount       Int               @default(2)
+  registrationOpen  Boolean           @default(true)
+  recordsFrozenAt   DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  participants      Participant[]
+  referrals         Referral[]
+  membershipEvents  MembershipEvent[]
+  engagements       EngagementSubmission[]
+  engagementScores  EngagementScore[]
+
+  @@index([status])
+}
+
+model Participant {
+  id            String    @id @default(cuid())
+  competitionId String
+  telegramId    BigInt    @unique
+  username      String?
+  firstName     String?
+  lastName      String?
+  referralCode  String    @unique
+  inviteLink    String?
+  isVerified    Boolean   @default(false)
+  isEligible    Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  competition   Competition            @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  referralsMade Referral[]             @relation("Referrer")
+  engagements   EngagementSubmission[]
+  scores        EngagementScore[]
+
+  @@index([competitionId, isVerified, isEligible])
+  @@index([telegramId])
+}
+
+model Referral {
+  id                 String         @id @default(cuid())
+  competitionId      String
+  referrerId         String
+  referredTelegramId BigInt
+  referredUsername   String?
+  status             ReferralStatus @default(PENDING)
+  joinedAt           DateTime?
+  leftAt             DateTime?
+  verifiedAt         DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  competition        Competition       @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  referrer           Participant       @relation("Referrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  membershipEvents   MembershipEvent[]
+
+  @@unique([competitionId, referredTelegramId])
+  @@index([referrerId, status])
+  @@index([competitionId, status])
+}
+
+model EngagementSubmission {
+  id            String           @id @default(cuid())
+  competitionId String
+  participantId String
+  type          EngagementType
+  content       String
+  score         Float            @default(0)
+  status        SubmissionStatus @default(PENDING)
+  reviewNote    String?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  competition   Competition      @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  participant   Participant      @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  reviewedBy    Admin?           @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+  engagementScore EngagementScore?
+
+  @@index([competitionId, participantId])
+  @@index([status])
+}
+
+model MembershipEvent {
+  id            String              @id @default(cuid())
+  competitionId String
+  referralId    String?
+  telegramId    BigInt
+  eventType     MembershipEventType
+  occurredAt    DateTime            @default(now())
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  competition   Competition         @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  referral      Referral?           @relation(fields: [referralId], references: [id], onDelete: SetNull)
+
+  @@index([competitionId, telegramId])
+  @@index([referralId, occurredAt])
+}
+
+model EngagementScore {
+  id            String               @id @default(cuid())
+  competitionId String
+  participantId String
+  submissionId  String               @unique
+  scoredById    String?
+  points        Float
+  feedback      String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  competition   Competition          @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  participant   Participant          @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  submission    EngagementSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  scoredBy      Admin?               @relation(fields: [scoredById], references: [id], onDelete: SetNull)
+
+  @@index([competitionId, participantId])
+}
+
+model Admin {
+  id           String                 @id @default(cuid())
+  email        String                 @unique
+  passwordHash String
+  fullName     String
+  role         AdminRole              @default(ADMIN)
+  isActive     Boolean                @default(true)
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  reviews      EngagementSubmission[]
+  scores       EngagementScore[]
+  auditLogs    AuditLog[]
+}
+
+model AuditLog {
+  id         String     @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime   @default(now())
+
+  actor      Admin?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
