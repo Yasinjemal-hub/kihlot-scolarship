@@ -1,4 +1,5 @@
 const { Telegraf } = require('telegraf');
+const prisma = require('../db/prisma');
 const logger = require('../config/logger');
 const {
   registerParticipant,
@@ -141,6 +142,37 @@ function createBot(token, options = {}) {
     }
   });
 
+  bot.command('submit', async (ctx) => {
+    try {
+      const text = (ctx.message?.text || '').replace(/^\/submit(@\S+)?\s*/i, '').trim();
+      if (!text) {
+        await ctx.reply('Usage: /submit <your message>\nExample: /submit Excited to join the Kihlot Scholarship!');
+        return;
+      }
+
+      const profile = await getParticipantProfile(ctx.from.id);
+      if (!profile) {
+        await ctx.reply('Please run /start first to register.');
+        return;
+      }
+
+      await prisma.engagementSubmission.create({
+        data: {
+          competitionId: profile.competitionId,
+          participantId: profile.id,
+          type: 'COMMUNITY',
+          content: text,
+          status: 'PENDING',
+        },
+      });
+
+      await ctx.reply('Your submission has been received and is pending admin review!');
+    } catch (err) {
+      logger.error({ err }, 'Error in /submit command');
+      await ctx.reply('Could not submit your message. Please try again later.');
+    }
+  });
+
   bot.help(async (ctx) => {
     await ctx.reply(
       'Kihlot Scholarship Bot Commands:\n' +
@@ -150,6 +182,7 @@ function createBot(token, options = {}) {
         '/leaderboard - View top 10 participants\n' +
         '/rules - Read competition rules\n' +
         '/profile - View your profile\n' +
+        '/submit <message> - Submit an engagement message for review\n' +
         '/help - Show this help message'
     );
   });
