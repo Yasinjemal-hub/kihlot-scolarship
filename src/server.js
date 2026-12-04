@@ -12,7 +12,7 @@ app.listen(env.PORT, () => {
 });
 
 if (env.TELEGRAM_BOT_TOKEN) {
-  const bot = createBot();
+  const bot = createBot(env.TELEGRAM_BOT_TOKEN);
   bot
     .launch()
     .then(() => logger.info('Telegram bot launched'))
