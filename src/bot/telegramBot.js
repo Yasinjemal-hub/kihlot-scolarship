@@ -67,6 +67,28 @@ function createBot(token, options = {}) {
     }
   });
 
+  bot.command('myscore', async (ctx) => {
+    try {
+      const score = await getParticipantScore(ctx.from.id);
+      if (!score) {
+        await ctx.reply('You are not registered yet. Send /start to register.');
+        return;
+      }
+
+      await ctx.reply(
+        `Your Score Breakdown\n\n` +
+          `Rank: #${score.rank}\n` +
+          `Verified Referrals: ${score.verifiedReferrals}\n` +
+          `Referral Score: ${score.referralScore} / 70\n` +
+          `Engagement Score: ${score.engagementScore} / 30\n` +
+          `Final Score: ${score.finalScore} / 100`
+      );
+    } catch (err) {
+      logger.error({ err }, 'Error in /myscore command');
+      await ctx.reply('Could not load your score. Please try again later.');
+    }
+  });
+
   bot.command('leaderboard', async (ctx) => {
     try {
       const board = await getLeaderboard({ limit: 10 });
