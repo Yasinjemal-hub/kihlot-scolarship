@@ -67,28 +67,6 @@ function createBot(token, options = {}) {
     }
   });
 
-  bot.command('myscore', async (ctx) => {
-    try {
-      const score = await getParticipantScore(ctx.from.id);
-      if (!score) {
-        await ctx.reply('You are not registered or not eligible yet. Send /start to register.');
-        return;
-      }
-
-      await ctx.reply(
-        `Your Competition Score\n` +
-          `Rank: #${score.rank}\n` +
-          `Verified Referrals: ${score.verifiedReferrals}\n` +
-          `Referral Score: ${score.referralScore} / 70\n` +
-          `Engagement Score: ${score.engagementScore} / 30\n` +
-          `Total Score: ${score.finalScore} / 100`
-      );
-    } catch (err) {
-      logger.error({ err }, 'Error in /myscore command');
-      await ctx.reply('Could not load your score. Please try again later.');
-    }
-  });
-
   bot.command('leaderboard', async (ctx) => {
     try {
       const board = await getLeaderboard({ limit: 10 });
@@ -178,7 +156,6 @@ function createBot(token, options = {}) {
       'Kihlot Scholarship Bot Commands:\n' +
         '/start - Register and get your personal referral link\n' +
         '/mylink - Get your personal invite link\n' +
-        '/myscore - View your referral & engagement score\n' +
         '/leaderboard - View top 10 participants\n' +
         '/rules - Read competition rules\n' +
         '/profile - View your profile\n' +
@@ -202,10 +179,12 @@ function createBot(token, options = {}) {
       if (!user || user.is_bot) return;
 
       const inviteLink = update.invite_link?.invite_link || null;
+      const inviteLinkName = update.invite_link?.name || null;
 
       if (newStatus === 'member' || newStatus === 'administrator' || newStatus === 'creator') {
         await handleMembershipUpdate({
           inviteLink,
+          inviteLinkName,
           telegramId: user.id,
           username: user.username || null,
           eventType: 'JOINED',
@@ -213,6 +192,7 @@ function createBot(token, options = {}) {
       } else if (newStatus === 'left' || newStatus === 'kicked') {
         await handleMembershipUpdate({
           inviteLink,
+          inviteLinkName,
           telegramId: user.id,
           username: user.username || null,
           eventType: 'LEFT',

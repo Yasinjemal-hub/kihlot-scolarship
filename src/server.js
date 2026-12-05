@@ -14,7 +14,9 @@ app.listen(env.PORT, () => {
 if (env.TELEGRAM_BOT_TOKEN) {
   const bot = createBot(env.TELEGRAM_BOT_TOKEN);
   bot
-    .launch()
+    .launch({
+      allowedUpdates: ['message', 'callback_query', 'chat_member', 'my_chat_member'],
+    })
     .then(() => logger.info('Telegram bot launched'))
     .catch((err) => logger.error({ err }, 'Failed to launch Telegram bot'));
 

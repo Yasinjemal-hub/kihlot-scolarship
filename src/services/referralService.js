@@ -9,6 +9,7 @@ const prisma = require('../db/prisma');
 async function handleMembershipUpdate({
   competitionId,
   inviteLink = null,
+  inviteLinkName = null,
   telegramId,
   username = null,
   eventType,
@@ -123,12 +124,20 @@ async function handleMembershipUpdate({
       return { status: 'existing_subscriber_ignored', event, referral: null };
     }
 
-    // Verify inviteLink belongs to a registered participant
+    // Verify inviteLink (or inviteLinkName `ref_<code>`) belongs to a registered participant
     let referrer = null;
     if (inviteLink) {
       referrer = await tx.participant.findFirst({
         where: { competitionId: competition.id, inviteLink },
       });
+    }
+    if (!referrer && inviteLinkName && inviteLinkName.startsWith('ref_')) {
+      const referralCode = inviteLinkName.slice(4);
+      if (referralCode) {
+        referrer = await tx.participant.findFirst({
+          where: { competitionId: competition.id, referralCode },
+        });
+      }
     }
 
     if (!referrer || referrer.telegramId === tgId) {
